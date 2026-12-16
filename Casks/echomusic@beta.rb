@@ -10,21 +10,6 @@ cask "echomusic@beta" do
   desc "Simple and powerful third-party music player (Beta)"
   homepage "https://github.com"
 
-  livecheck do
-    url :url
-    regex(/^v?(\d+(?:\.\d+)+(?:[._-](?:alpha|beta|rc)\.?\d+)?)$/i)
-    strategy :github_releases do |json, regex|
-      json.filter_map do |release|
-        next if release["draft"]
-
-        match = release["tag_name"]&.match(regex)
-        next if match.blank?
-
-        match[1]
-      end
-    end
-  end
-
   app "EchoMusic.app"
 
   postflight do

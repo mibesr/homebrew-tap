@@ -10,11 +10,6 @@ cask "mister-download-manager" do
   desc "Open-source download manager written in Rust"
   homepage "https://misterdownloadmanager.com"
 
-  livecheck do
-    url :url
-    strategy :github_latest
-  end
-
   app "Mister Download Manager.app"
 
   postflight do

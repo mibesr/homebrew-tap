@@ -12,8 +12,7 @@ jobs:
   bump:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
 
       - name: Update outdated casks
         env:
@@ -22,42 +21,34 @@ jobs:
           for FILE in Casks/*.rb; do
             [ -e "$FILE" ] || continue
 
-            # Extract GitHub owner/repo from the cask url field
-            REPO=$(grep -E '^\s*url\s+' "$FILE" | head -1 | sed -E 's|.*github\.com/([^/]+/[^/]+).*|\1|')
+            REPO=$(sed -nE 's|.*github\.com/([^/]+/[^/]+).*|\1|p' "$FILE" | head -1)
             [ -z "$REPO" ] && continue
 
-            # Include prereleases only if the cask filename contains @beta
-            if [[ "$FILE" == *@beta* ]]; then
-              FILTER='[.[] | select(.draft==false)][0]'
-            else
-              FILTER='[.[] | select(.draft==false and .prerelease==false)][0]'
-            fi
+            FILTER='[.[] | select(.draft==false and .prerelease==false)][0]'
+            [[ "$FILE" == *@beta* ]] && FILTER='[.[] | select(.draft==false)][0]'
 
-            REL_JSON=$(curl -sL \
-              -H "Accept: application/vnd.github+json" \
-              -H "Authorization: Bearer $GH_TOKEN" \
-              -H "X-GitHub-Api-Version: 2022-11-28" \
-              "https://github.com" | jq -c "$FILTER")
+            # Extract tag, arm64 sha256, and x64 sha256 in a single gh + jq pass
+            IFS=$'\t' read -r NEW ARM_SHA X64_SHA < <(
+              gh api "repos/$REPO/releases?per_page=20" --jq "
+                $FILTER | [
+                  (.tag_name // \"\" | ltrimstr(\"v\")),
+                  ([.assets[] | select(.name | test(\"arm64.*\\\\.dmg$\"))][0].digest // \"\" | ltrimstr(\"sha256:\")),
+                  ([.assets[] | select(.name | test(\"(x64|x86_64).*\\\\.dmg$\"))][0].digest // \"\" | ltrimstr(\"sha256:\"))
+                ] | @tsv"
+            )
 
-            NEW=$(echo "$REL_JSON" | jq -r '.tag_name // empty' | sed 's/^v//')
-            [ -z "$NEW" ] && continue
-
-            CUR=$(grep -E '^\s*version\s+"' "$FILE" | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
-            if [ "$CUR" = "$NEW" ]; then
-              echo "$FILE: already up to date ($CUR)"
+            CUR=$(sed -nE 's/^\s*version\s+"([^"]+)".*/\1/p' "$FILE" | head -1)
+            if [ -z "$NEW" ] || [ "$CUR" = "$NEW" ]; then
+              echo "$FILE: up to date ($CUR)"
               continue
             fi
 
             echo "Updating $FILE: $CUR -> $NEW"
-            sed -i -E "s/(version \")[^\"]+(\")/\1$NEW\2/" "$FILE"
-
-            # Update arm64/intel sha256 digests from GitHub Release assets if defined
-            if grep -q 'arm:' "$FILE"; then
-              ARM_SHA=$(echo "$REL_JSON" | jq -r '[.assets[] | select(.name | test("arm64.*\\.dmg$"))][0].digest // empty' | sed 's/^sha256://')
-              X64_SHA=$(echo "$REL_JSON" | jq -r '[.assets[] | select(.name | test("(x64|x86_64).*\\.dmg$"))][0].digest // empty' | sed 's/^sha256://')
-              [ -n "$ARM_SHA" ] && sed -i -E "s/(arm:[[:space:]]*\")[0-9a-fA-F]+(\")/\1$ARM_SHA\2/" "$FILE"
-              [ -n "$X64_SHA" ] && sed -i -E "s/(intel:[[:space:]]*\")[0-9a-fA-F]+(\")/\1$X64_SHA\2/" "$FILE"
-            fi
+            sed -i -E \
+              -e "s/(version \")[^\"]+(\")/\1$NEW\2/" \
+              -e "s/(arm:[[:space:]]*\")[0-9a-fA-F]+(\")/\1${ARM_SHA:-0}\2/" \
+              -e "s/(intel:[[:space:]]*\")[0-9a-fA-F]+(\")/\1${X64_SHA:-0}\2/" \
+              "$FILE"
           done
 
       - name: Commit & push
