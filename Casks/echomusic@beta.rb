@@ -1,24 +1,29 @@
 cask "echomusic@beta" do
   arch arm: "arm64", intel: "x64"
 
-  version "0.0.1"
-  sha256 arm:   "0000000000000000000000000000000000000000000000000000000000000000",
-         intel: "0000000000000000000000000000000000000000000000000000000000000000"
+  version "2.3.4-beta.1"
+  sha256 arm:   "06c36c51ee310b4a2dc6f551bd76e92ae946625230452c3bf28bfeb492770f87",
+         intel: "1d0d90018530ed86d70941b60dab43483619395d62f4efd86e8a68b9e928d428"
 
   url "https://github.com/hoowhoami/EchoMusic/releases/download/v#{version}/EchoMusic-#{version}-macOS-#{arch}.dmg"
   name "EchoMusic Beta"
-  desc "Third-party desktop music player for KuGou Concept Edition (Beta)"
-  homepage "https://github.com/hoowhoami/EchoMusic"
+  desc "Simple and powerful third-party music player (Beta)"
+  homepage "https://github.com"
 
   livecheck do
-    url :homepage
+    url :url
+    regex(/^v?(\d+(?:\.\d+)+(?:[._-](?:alpha|beta|rc)\.?\d+)?)$/i)
     strategy :github_releases do |json, regex|
-      json.filter_map { |r| r["tag_name"]&.[](regex, 1) unless r["draft"] }
-    end
-    regex(/^v?(\d+(?:\.\d+)+(?:-beta\.\d+)?)$/i)
-  end
+      json.filter_map do |release|
+        next if release["draft"]
 
-  conflicts_with cask: "echomusic"
+        match = release["tag_name"]&.match(regex)
+        next if match.blank?
+
+        match[1]
+      end
+    end
+  end
 
   app "EchoMusic.app"
 
@@ -31,7 +36,7 @@ cask "echomusic@beta" do
     "~/Library/Application Support/EchoMusic",
     "~/Library/Caches/EchoMusic",
     "~/Library/Logs/EchoMusic",
-    "~/Library/Preferences/com.echomusic.app.plist",
-    "~/Library/Saved Application State/com.echomusic.app.savedState",
+    "~/Library/Preferences/cc.cd.echomusic.plist",
+    "~/Library/Saved Application State/cc.cd.echomusic.savedState",
   ]
 end
