@@ -1,9 +1,9 @@
 cask "mister-download-manager" do
   arch arm: "arm64", intel: "x86_64"
 
-  version "0.6.0"
-  sha256 arm:   "8a9b...", # 填入实际 sha256（下文有自动生成命令）
-         intel: "7c6d..."
+  version "0.0.1"
+  sha256 arm:   "0000000000000000000000000000000000000000000000000000000000000000",
+         intel: "0000000000000000000000000000000000000000000000000000000000000000"
 
   url "https://github.com/anefzaoui/misterdownloadmanager/releases/download/v#{version}/MisterDownloadManager-#{version}-macos-#{arch}.dmg"
   name "Mister Download Manager"
@@ -18,8 +18,7 @@ cask "mister-download-manager" do
   app "Mister Download Manager.app"
 
   postflight do
-    system_command "/usr/bin/xattr",
-                   args: ["-cr", "#{appdir}/Mister Download Manager.app"]
+    system_command "/usr/bin/xattr", args: ["-cr", "#{appdir}/Mister Download Manager.app"]
   end
 
   zap trash: [

@@ -1,9 +1,9 @@
 cask "echomusic@beta" do
   arch arm: "arm64", intel: "x64"
 
-  version "2.3.4-beta.1"
-  sha256 arm:   "填入arm64的sha256",
-         intel: "填入x64的sha256"
+  version "0.0.1"
+  sha256 arm:   "0000000000000000000000000000000000000000000000000000000000000000",
+         intel: "0000000000000000000000000000000000000000000000000000000000000000"
 
   url "https://github.com/hoowhoami/EchoMusic/releases/download/v#{version}/EchoMusic-#{version}-macOS-#{arch}.dmg"
   name "EchoMusic Beta"
@@ -11,16 +11,9 @@ cask "echomusic@beta" do
   homepage "https://github.com/hoowhoami/EchoMusic"
 
   livecheck do
-    url "https://github.com/hoowhoami/EchoMusic/releases"
+    url :homepage
     strategy :github_releases do |json, regex|
-      json.map do |release|
-        next if release["draft"]
-
-        match = release["tag_name"]&.match(regex)
-        next if match.blank?
-
-        match[1]
-      end
+      json.filter_map { |r| r["tag_name"]&.[](regex, 1) unless r["draft"] }
     end
     regex(/^v?(\d+(?:\.\d+)+(?:-beta\.\d+)?)$/i)
   end
@@ -30,10 +23,8 @@ cask "echomusic@beta" do
   app "EchoMusic.app"
 
   postflight do
-    system_command "/usr/bin/xattr",
-                   args: ["-cr", "#{appdir}/EchoMusic.app"]
-    system_command "/usr/bin/codesign",
-                   args: ["--force", "--deep", "--sign", "-", "#{appdir}/EchoMusic.app"]
+    system_command "/usr/bin/xattr", args: ["-cr", "#{appdir}/EchoMusic.app"]
+    system_command "/usr/bin/codesign", args: ["--force", "--deep", "--sign", "-", "#{appdir}/EchoMusic.app"]
   end
 
   zap trash: [
