@@ -13,16 +13,13 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: Homebrew/actions/setup-homebrew@main
-      - uses: Homebrew/actions/git-user-config@main
 
       - name: Bump outdated casks
         env:
           HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          for file in Casks/*.rb; do
-            [ -e "$file" ] || continue
-            cask="${{ github.repository }}/$(basename "$file" .rb)"
+          for cask in ./Casks/*.rb; do
+            [ -e "$cask" ] || continue
             latest=$(brew livecheck --json "$cask" | jq -r '.[0] | select(.version.outdated) | .version.latest')
 
             if [ -n "$latest" ]; then
@@ -34,6 +31,8 @@ jobs:
       - name: Commit and push
         run: |
           git diff --quiet Casks/ && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add Casks/
           git commit -m "chore(casks): auto-bump outdated casks"
           git push
