@@ -1,0 +1,58 @@
+name: Auto Bump Casks
+
+on:
+  schedule:
+    - cron: '0 2 * * *' # 每天 UTC 02:00（北京时间/东京时间上午）自动运行
+  workflow_dispatch:    # 支持在 GitHub 网页端手动点击触发
+
+permissions:
+  contents: write
+
+jobs:
+  bump:
+    runs-on: macos-latest
+    steps:
+      - name: Set up Homebrew
+        id: set-up-homebrew
+        uses: Homebrew/actions/setup-homebrew@main
+
+      - name: Configure Git
+        uses: Homebrew/actions/git-user-config@main
+
+      - name: Check and bump outdated casks
+        env:
+          HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAP_REPO: ${{ github.repository }}
+        run: |
+          # 将当前仓库链接到本地 Homebrew Tap 目录
+          TAP_DIR="$(brew --repository "$TAP_REPO")"
+          mkdir -p "$(dirname "$TAP_DIR")"
+          ln -s "$GITHUB_WORKSPACE" "$TAP_DIR"
+
+          # 遍历 Casks 目录下的所有应用
+          for file in Casks/*.rb; do
+            cask_name=$(basename "$file" .rb)
+            full_name="$TAP_REPO/$cask_name"
+            echo "Checking $full_name..."
+
+            # 使用 brew livecheck 检查是否有新版本
+            outdated=$(brew livecheck --json "$full_name" | jq -r '.[0].version.outdated')
+
+            if [ "$outdated" = "true" ]; then
+              latest=$(brew livecheck --json "$full_name" | jq -r '.[0].version.latest')
+              echo "Updating $cask_name to $latest..."
+
+              # 自动下载包、计算双架构 sha256 并修改 rb 文件
+              brew bump-cask-pr --no-audit --no-browse --write-only --version="$latest" "$full_name"
+            fi
+          done
+
+      - name: Commit and push changes
+        run: |
+          if [[ -n $(git status --porcelain) ]]; then
+            git add Casks/
+            git commit -m "chore(casks): auto-bump outdated casks"
+            git push
+          else
+            echo "All casks are up to date."
+          fi
