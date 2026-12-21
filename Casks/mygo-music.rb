@@ -5,7 +5,7 @@ cask "mygo-music" do
   sha256 arm:   "0000000000000000000000000000000000000000000000000000000000000000",
          intel: "0000000000000000000000000000000000000000000000000000000000000000"
 
-  url "https://github.com/egoist/mygo-music/releases/v#{version}/mygo-music-#{version}-darwin-#{arch}.dmg"
+  url "https://github.com/egoist/mygo-music/releases/download/v#{version}/mygo-music-#{version}-darwin-#{arch}.dmg"
   name "MyGo Music"
   desc "Native music player you extend with plugins"
   homepage "https://egoist.dev"

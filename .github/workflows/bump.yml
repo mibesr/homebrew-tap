@@ -33,7 +33,7 @@ jobs:
                 $FILTER | [
                   (.tag_name // \"\" | ltrimstr(\"v\")),
                   ([.assets[] | select(.name | test(\"arm64.*\\\\.dmg$\"))][0].digest // \"\" | ltrimstr(\"sha256:\")),
-                  ([.assets[] | select(.name | test("(x64|x86_64|amd64).*\\\\.dmg$"))][0].digest // \"\" | ltrimstr(\"sha256:\"))
+                  ([.assets[] | select(.name | test(\"(x64|x86_64|amd64).*\\\\.dmg$"))][0].digest // \"\" | ltrimstr(\"sha256:\"))
                 ] | @tsv"
             )
 
