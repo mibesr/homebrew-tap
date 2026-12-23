@@ -21,6 +21,19 @@ jobs:
           for FILE in Casks/*.rb; do
             [ -e "$FILE" ] || continue
 
+            # Special handling for Yingxia via official releases.json
+            if [ "$(basename "$FILE")" = "yingxia.rb" ]; then
+              NEW=$(curl -sL "https://getmegaportal.com" | jq -r '.releases[0].version // empty' | sed 's/^v//')
+              CUR=$(sed -nE 's/^\s*version\s+"([^"]+)".*/\1/p' "$FILE" | head -1)
+              if [ -n "$NEW" ] && [ "$CUR" != "$NEW" ]; then
+                echo "Updating $FILE: $CUR -> $NEW"
+                sed -i -E "s/(version \")[^\"]+(\")/\1$NEW\2/" "$FILE"
+              else
+                echo "$FILE: up to date ($CUR)"
+              fi
+              continue
+            fi
+
             REPO=$(sed -nE 's|.*github\.com/([^/]+/[^/]+).*|\1|p' "$FILE" | head -1)
             [ -z "$REPO" ] && continue
 
