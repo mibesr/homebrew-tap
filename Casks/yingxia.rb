@@ -4,7 +4,7 @@ cask "yingxia" do
   version "1.8.63"
   sha256 :no_check
 
-  url "https://download.getmegaportal.com/yingxia/{version}/Yingxia-#{version}-macos-#{arch}.dmg"
+  url "https://download.getmegaportal.com/yingxia/#{version}/Yingxia-#{version}-macos-#{arch}.dmg"
   name "Yingxia"
   name "映匣"
   desc "Native SwiftUI TVBox player for Mac"
