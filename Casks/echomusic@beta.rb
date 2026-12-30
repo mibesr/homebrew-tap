@@ -1,9 +1,9 @@
 cask "echomusic@beta" do
   arch arm: "arm64", intel: "x64"
 
-  version "2.3.4-beta.5"
-  sha256 arm:   "8e84d1c884366b43a5dee99a23ce9f7a13097401db74a8c01ebf6b356ec630cb",
-         intel: "969d13bf388ce816428e857b0a5c342f92608b91df5d7845213c5a1c95633895"
+  version "2.3.4-beta.6"
+  sha256 arm:   "497ea000455246ec42abd7b9b38e031a75bb03d2015f7fbad9e91c2cd8b65590",
+         intel: "8868b932c6a55954374ef76110be0445af692b7aa69312b0ed3b7e20b347e0d5"
 
   url "https://github.com/hoowhoami/EchoMusic/releases/download/v#{version}/EchoMusic-#{version}-macOS-#{arch}.dmg"
   name "EchoMusic Beta"
